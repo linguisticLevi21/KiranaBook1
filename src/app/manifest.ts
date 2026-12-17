@@ -5,7 +5,7 @@ import type { MetadataRoute } from "next";
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "दुकान साथी - Dukan Saathi",
+    name: "Dukan Saathi",
     short_name: "दुकान साथी",
     description:
       "किराना और बेकरी की दुकान का आसान हिसाब, स्टॉक और उधार खाता — Dukan Saathi",

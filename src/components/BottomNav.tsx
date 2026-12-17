@@ -33,7 +33,7 @@ export function BottomNav({ activeTab, onChange, isOwner }: BottomNavProps) {
   return (
     <nav
       aria-label="Primary navigation"
-      className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t-2 border-amber-200 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] pb-[env(safe-area-inset-bottom)]"
+      className="no-print fixed bottom-0 left-0 right-0 z-40 bg-white border-t-2 border-amber-200 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] pb-[env(safe-area-inset-bottom)]"
     >
       <div
         className={`max-w-lg mx-auto grid ${

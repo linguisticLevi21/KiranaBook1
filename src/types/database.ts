@@ -76,4 +76,18 @@ export interface KhataEntry {
   note: string | null;
   created_by: string | null;
   created_at: string;
+  updated_at?: string | null;
+  updated_by?: string | null;
+}
+
+export interface CustomerBalance {
+  customer_id: string;
+  shop_id: string;
+  name: string;
+  phone: string | null;
+  created_at: string;
+  total_udhar: number;
+  total_jama: number;
+  balance: number;
+  last_entry_at: string | null;
 }

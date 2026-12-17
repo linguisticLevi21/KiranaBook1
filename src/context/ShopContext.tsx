@@ -52,6 +52,8 @@ export interface ItemFormInput {
   quantity: number;
   low_stock_threshold: number;
   photo_url?: string | null;
+  made_on?: string | null;
+  sell_by_date?: string | null;
 }
 
 export interface ShopContextValue {
@@ -912,6 +914,8 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
         throw new Error("INVALID_ITEM_BOUNDS");
       }
       const cleanPhoto = input.photo_url?.trim() || null;
+      const cleanMadeOn = input.made_on?.trim() || null;
+      const cleanSellBy = input.sell_by_date?.trim() || null;
 
       if (itemId) {
         const prevItems = items;
@@ -932,6 +936,8 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
                     quantity: input.quantity,
                     low_stock_threshold: input.low_stock_threshold,
                     photo_url: cleanPhoto,
+                    made_on: cleanMadeOn,
+                    sell_by_date: cleanSellBy,
                     updated_at: nowIso,
                     updated_by: user.id,
                   }
@@ -952,6 +958,8 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
               quantity: input.quantity,
               low_stock_threshold: input.low_stock_threshold,
               photo_url: cleanPhoto,
+              made_on: cleanMadeOn,
+              sell_by_date: cleanSellBy,
               updated_at: nowIso,
               updated_by: user.id,
             })
@@ -982,6 +990,8 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
             quantity: input.quantity,
             low_stock_threshold: input.low_stock_threshold,
             photo_url: cleanPhoto,
+            made_on: cleanMadeOn,
+            sell_by_date: cleanSellBy,
             is_active: true,
             updated_by: user.id,
           })

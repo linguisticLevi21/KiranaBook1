@@ -293,5 +293,72 @@
     "enterDesc": "खाता देखने के लिए अपना 4-अंक का PIN डालें",
     "wrongPin": "गलत PIN! फिर से कोशिश करें।",
     "lockNow": "खाता लॉक करें"
+  },
+  "dashboard": {
+    "title": "दुकान सारांश",
+    "lowStockCard": "कम स्टॉक",
+    "outOfStockCard": "खत्म",
+    "khataPendingCard": "बाकी उधार",
+    "todaySalesEstimate": "आज की बिक्री (अनुमानित)",
+    "todaySalesSub": "{count} बिक्री एंट्री",
+    "todayWastage": "आज खराब / बासी",
+    "recentActivityButton": "हाल का काम",
+    "recentActivityTitle": "दुकान में हाल के बदलाव",
+    "recentActivityEmpty": "अभी कोई गतिविधि नहीं हुई है।",
+    "salesDrawerTitle": "आज की अनुमानित बिक्री",
+    "salesEstimateNote": "नोट: यह आज दर्ज की गई 'बिका' एंट्री और मौजूदा दाम के आधार पर अनुमान है।",
+    "noSalesToday": "आज अभी कोई बिक्री दर्ज नहीं हुई है।",
+    "wastageDrawerTitle": "आज खराब / बासी माल (बेकरी)",
+    "noWastageToday": "आज कोई खराब/बासी एंट्री दर्ज नहीं हुई है।"
+  },
+  "reorder": {
+    "button": "ऑर्डर लिस्ट",
+    "title": "मंगवाने वाला सामान",
+    "empty": "बढ़िया! अभी कोई सामान कम या खत्म नहीं है।",
+    "outSection": "बिल्कुल खत्म (0 स्टॉक)",
+    "lowSection": "कम बचा है",
+    "needQty": "सुझाव: +{qty} {unit}",
+    "shareWhatsapp": "WhatsApp पर ऑर्डर भेजें",
+    "copyList": "लिस्ट कॉपी करें",
+    "copiedToast": "ऑर्डर लिस्ट कॉपी हो गई!",
+    "whatsappHeader": "नमस्ते, {shop} के लिए यह सामान मंगवाना है:"
+  },
+  "bakery": {
+    "madeOnLabel": "बनाने की तारीख (वैकल्पिक)",
+    "sellByLabel": "कब तक बेचें / Sell By (वैकल्पिक)",
+    "madeTodayShortcut": "आज बना",
+    "madeTodayBadge": "आज का ताज़ा",
+    "madeOnBadge": "बना: {date}",
+    "sellByBadge": "बेचें: {date}",
+    "expiredBadge": "तारीख बीती",
+    "wastageButton": "खराब / बासी",
+    "wastageRecorded": "खराब/बासी स्टॉक दर्ज हो गया।"
+  },
+  "a11y": {
+    "displayTitle": "दिखावट और पढ़ाई",
+    "textSizeLabel": "अक्षर का साइज",
+    "sizeNormal": "सामान्य",
+    "sizeLarge": "बड़ा",
+    "sizeXlarge": "बहुत बड़ा",
+    "themeLabel": "थीम रंग",
+    "themeLight": "उजला (दिन)",
+    "themeDark": "डार्क (रात)",
+    "openWalkthrough": "ऐप चलाने का तरीका देखें"
+  },
+  "walkthrough": {
+    "skip": "छोड़ें",
+    "next": "आगे",
+    "done": "शुरू करें",
+    "stepLabel": "{step} / {total}",
+    "steps": {
+      "s1Title": "दुकान साथी में स्वागत है!",
+      "s1Desc": "आपकी किराना और बेकरी का सारा हिसाब अब आपके और स्टाफ के फ़ोन पर साथ-साथ चलेगा।",
+      "s2Title": "सामान और स्टॉक 5 सेकंड में देखें",
+      "s2Desc": "ऊपर खोजें और किसी भी सामान को दबाकर '+ माल आया', '- बिका' या 'खराब/बासी' तुरंत लिखें।",
+      "s3Title": "उधार खाता केवल मालिक के लिए",
+      "s3Desc": "स्टाफ केवल स्टॉक देख और बदल सकता है। ग्राहकों का खाता और दाम केवल मालिक को दिखते हैं।",
+      "s4Title": "बिना इंटरनेट भी चलेगा",
+      "s4Desc": "नेटवर्क बंद होने पर भी बदलाव सेव रहते हैं और इंटरनेट आते ही अपने-आप सिंक हो जाते हैं।"
+    }
   }
 }

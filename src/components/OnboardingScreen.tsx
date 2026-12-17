@@ -27,7 +27,7 @@ export function OnboardingScreen() {
 
   if (deactivated) {
     return (
-      <div className="min-h-screen bg-[#FFFBF5] px-4 py-8 max-w-md mx-auto flex flex-col justify-center">
+      <main className="min-h-screen bg-[#FFFBF5] px-4 py-8 max-w-md mx-auto flex flex-col justify-center">
         <div className="bg-white rounded-3xl border-2 border-red-300 p-6 text-center space-y-4 shadow-sm">
           <div className="w-16 h-16 rounded-full bg-red-100 text-red-700 mx-auto flex items-center justify-center">
             <ShieldAlert className="w-9 h-9" />
@@ -47,7 +47,7 @@ export function OnboardingScreen() {
             <span>{t("auth.logout")}</span>
           </button>
         </div>
-      </div>
+      </main>
     );
   }
 
@@ -105,7 +105,7 @@ export function OnboardingScreen() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FFFBF5] px-4 py-6 max-w-md mx-auto flex flex-col">
+    <main className="min-h-screen bg-[#FFFBF5] px-4 py-6 max-w-md mx-auto flex flex-col">
       <div className="flex items-center justify-between mb-6">
         <span className="text-xl font-bold text-amber-900">{t("app.name")}</span>
         <div className="flex items-center gap-2">
@@ -295,6 +295,6 @@ export function OnboardingScreen() {
           </button>
         </form>
       )}
-    </div>
+    </main>
   );
 }

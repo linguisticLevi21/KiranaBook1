@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 import {
   Wifi,
@@ -14,6 +14,11 @@ import { ShopProvider, useShop } from "@/context/ShopContext";
 import { useTranslation } from "@/i18n/LanguageProvider";
 import { hasKhataPin } from "@/lib/pinLock";
 import { logAppError } from "@/lib/errorLogger";
+import {
+  applySavedPreferences,
+  hasSeenWalkthrough,
+  subscribePreferences,
+} from "@/lib/preferences";
 import { AuthScreen } from "./AuthScreen";
 import { OnboardingScreen } from "./OnboardingScreen";
 import { ItemsTab } from "./ItemsTab";
@@ -21,6 +26,7 @@ import { BottomNav, type AppTab } from "./BottomNav";
 import { LanguageToggle } from "./LanguageToggle";
 import { InstallPromptBanner } from "./InstallPromptBanner";
 import { KhataPinGate } from "./KhataPinGate";
+import { OnboardingWalkthrough } from "./OnboardingWalkthrough";
 
 const KhataTab = dynamic(
   () => import("./KhataTab").then((m) => m.KhataTab),
@@ -52,6 +58,18 @@ function AppShell() {
 
   const [activeTab, setActiveTab] = useState<AppTab>("items");
   const [khataUnlocked, setKhataUnlocked] = useState(false);
+  const [manualWalkthrough, setManualWalkthrough] = useState(false);
+
+  const walkthroughSeen = useSyncExternalStore(
+    subscribePreferences,
+    hasSeenWalkthrough,
+    () => true,
+  );
+
+  // Apply persisted text size and theme mode on mount
+  useEffect(() => {
+    applySavedPreferences();
+  }, []);
 
   // Global client error capture
   useEffect(() => {
@@ -77,12 +95,12 @@ function AppShell() {
 
   if (authLoading || (user && dataLoading && !shop && !deactivated)) {
     return (
-      <div className="min-h-screen bg-[#FFFBF5] flex flex-col items-center justify-center p-6 gap-4">
+      <main className="min-h-screen bg-[#FFFBF5] flex flex-col items-center justify-center p-6 gap-4">
         <div className="w-16 h-16 rounded-3xl bg-amber-700 text-white flex items-center justify-center animate-pulse shadow-sm">
           <Store className="w-9 h-9" />
         </div>
         <p className="text-xl font-bold text-stone-800">{t("app.loading")}</p>
-      </div>
+      </main>
     );
   }
 
@@ -203,7 +221,9 @@ function AppShell() {
           </div>
         )}
 
-        {resolvedTab === "items" && <ItemsTab />}
+        {resolvedTab === "items" && (
+          <ItemsTab onGoToKhata={() => handleTabChange("khata")} />
+        )}
         {resolvedTab === "khata" &&
           isOwner &&
           (khataLocked ? (
@@ -214,8 +234,14 @@ function AppShell() {
           ) : (
             <KhataTab />
           ))}
-        {resolvedTab === "settings" && <SettingsTab />}
+        {resolvedTab === "settings" && (
+          <SettingsTab onOpenWalkthrough={() => setManualWalkthrough(true)} />
+        )}
       </main>
+
+      {(!walkthroughSeen || manualWalkthrough) && (
+        <OnboardingWalkthrough onClose={() => setManualWalkthrough(false)} />
+      )}
 
       {/* Bottom Tab Navigation */}
       <BottomNav

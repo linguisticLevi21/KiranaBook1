@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useSyncExternalStore } from "react";
 import {
   Copy,
   Check,
@@ -14,6 +14,8 @@ import {
   Upload,
   FileSpreadsheet,
   AlertTriangle,
+  Type,
+  HelpCircle,
 } from "lucide-react";
 import { useTranslation } from "@/i18n/LanguageProvider";
 import { useShop } from "@/context/ShopContext";
@@ -22,6 +24,16 @@ import {
   hasKhataPin,
   setKhataPin,
 } from "@/lib/pinLock";
+import {
+  readTextSize,
+  readThemeMode,
+  saveTextSize,
+  saveThemeMode,
+  subscribePreferences,
+  triggerTapFeedback,
+  type TextSizeOption,
+  type ThemeMode,
+} from "@/lib/preferences";
 import {
   downloadItemsTemplateCsv,
   exportItemsToCsv,
@@ -43,8 +55,22 @@ interface BeforeInstallPromptEvent extends Event {
  * 4-digit Khata PIN lock, CSV/Excel backup export & validated item import,
  * PWA install instructions, and logout.
  */
-export function SettingsTab() {
+export function SettingsTab({
+  onOpenWalkthrough,
+}: {
+  onOpenWalkthrough?: () => void;
+}) {
   const { t } = useTranslation();
+  const textSize = useSyncExternalStore<TextSizeOption>(
+    subscribePreferences,
+    readTextSize,
+    () => "large",
+  );
+  const themeMode = useSyncExternalStore<ThemeMode>(
+    subscribePreferences,
+    readThemeMode,
+    () => "light",
+  );
   const {
     shop,
     membership,
@@ -239,6 +265,95 @@ export function SettingsTab() {
           {t("settings.languageTitle")}
         </h2>
         <LanguageToggle />
+      </div>
+
+      {/* Display & Accessibility: Text Size (Normal / Large / Extra Large), Theme Mode & How-To Guide */}
+      <div className="bg-white rounded-3xl border-2 border-stone-200 p-4 sm:p-5 space-y-3.5 shadow-sm">
+        <div className="flex items-center gap-2 text-stone-900">
+          <Type className="w-6 h-6 text-amber-800" />
+          <h2 className="text-xl font-bold">{t("a11y.displayTitle")}</h2>
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="text-sm font-bold text-stone-700">
+            {t("a11y.textSizeLabel")}
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {(
+              [
+                ["normal", t("a11y.sizeNormal")],
+                ["large", t("a11y.sizeLarge")],
+                ["xlarge", t("a11y.sizeXlarge")],
+              ] as const
+            ).map(([val, label]) => (
+              <button
+                key={val}
+                type="button"
+                onClick={() => {
+                  triggerTapFeedback();
+                  saveTextSize(val);
+                }}
+                className={`min-h-[48px] px-2 rounded-2xl border-2 font-bold text-sm transition-all ${
+                  textSize === val
+                    ? "bg-amber-700 text-white border-amber-800"
+                    : "bg-stone-50 text-stone-800 border-stone-300"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="text-sm font-bold text-stone-700">
+            {t("a11y.themeLabel")}
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                triggerTapFeedback();
+                saveThemeMode("light");
+              }}
+              className={`min-h-[48px] px-3 rounded-2xl border-2 font-bold text-base ${
+                themeMode === "light"
+                  ? "bg-amber-700 text-white border-amber-800"
+                  : "bg-stone-50 text-stone-800 border-stone-300"
+              }`}
+            >
+              {t("a11y.themeLight")}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                triggerTapFeedback();
+                saveThemeMode("dark");
+              }}
+              className={`min-h-[48px] px-3 rounded-2xl border-2 font-bold text-base ${
+                themeMode === "dark"
+                  ? "bg-amber-700 text-white border-amber-800"
+                  : "bg-stone-50 text-stone-800 border-stone-300"
+              }`}
+            >
+              {t("a11y.themeDark")}
+            </button>
+          </div>
+        </div>
+
+        {onOpenWalkthrough && (
+          <button
+            type="button"
+            onClick={() => {
+              triggerTapFeedback();
+              onOpenWalkthrough();
+            }}
+            className="w-full min-h-[48px] px-4 rounded-2xl border-2 border-amber-300 bg-amber-50 text-amber-950 font-bold text-base flex items-center justify-center gap-2"
+          >
+            <HelpCircle className="w-5 h-5 shrink-0" />
+            <span>{t("a11y.openWalkthrough")}</span>
+          </button>
+        )}
       </div>
 
       {/* Owner-only Features: Join Code, Team, Khata PIN, Backup & Import */}

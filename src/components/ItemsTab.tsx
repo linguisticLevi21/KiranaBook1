@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 import { useTranslation } from "@/i18n/LanguageProvider";
 import { useShop, type ItemFormInput } from "@/context/ShopContext";
+import { triggerTapFeedback } from "@/lib/preferences";
+import { OwnerDashboard } from "./OwnerDashboard";
 import type { Category, Item, ItemUnit } from "@/types/database";
 
 const UNITS: ItemUnit[] = ["kg", "g", "piece", "packet", "dozen", "litre"];
@@ -59,7 +61,15 @@ function formatRelativeTime(
  * - Tap-to-open bottom sheet with quick chips (+1/+5/+10/+50), keypad,
  *   "+ माल आया" / "- बिका" actions, last 10 stock changes, and Owner-only controls.
  */
-export function ItemsTab() {
+function todayDateStr(): string {
+  const d = new Date();
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+export function ItemsTab({ onGoToKhata }: { onGoToKhata?: () => void }) {
   const { t, lang } = useTranslation();
   const {
     membership,
@@ -107,6 +117,8 @@ export function ItemsTab() {
     quantity: 0,
     low_stock_threshold: 5,
     photo_url: "",
+    made_on: "",
+    sell_by_date: "",
   });
   const [formBusy, setFormBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -199,8 +211,9 @@ export function ItemsTab() {
     });
   }
 
-  async function handleStockAction(direction: "in" | "out") {
+  async function handleStockAction(direction: "in" | "out" | "wasted") {
     if (!activeItem) return;
+    triggerTapFeedback();
     setSheetError(null);
 
     const parsed = Number(keypadValue);
@@ -209,7 +222,7 @@ export function ItemsTab() {
       return;
     }
 
-    if (direction === "out") {
+    if (direction !== "in") {
       const projected = Math.round((activeItem.quantity - parsed) * 1000) / 1000;
       if (projected < 0) {
         const unitLabel = t(`items.units.${activeItem.unit}`);
@@ -224,13 +237,23 @@ export function ItemsTab() {
     }
 
     const signedChange = direction === "in" ? parsed : -parsed;
-    const reason = direction === "in" ? "purchased" : "sold";
+    const reason =
+      direction === "in"
+        ? "purchased"
+        : direction === "wasted"
+          ? "wasted"
+          : "sold";
 
     setSheetBusy(true);
     try {
       await adjustStock(activeItem.id, signedChange, reason, adjustNote);
       setAdjustNote("");
-      showToast(t("items.stockUpdated"), "ok");
+      showToast(
+        direction === "wasted"
+          ? t("bakery.wastageRecorded")
+          : t("items.stockUpdated"),
+        "ok",
+      );
     } catch (err) {
       const msg = err instanceof Error ? err.message : "";
       if (msg.includes("INSUFFICIENT_STOCK")) {
@@ -262,6 +285,8 @@ export function ItemsTab() {
       quantity: 10,
       low_stock_threshold: 5,
       photo_url: "",
+      made_on: "",
+      sell_by_date: "",
     });
     setFormError(null);
     setItemModalOpen(true);
@@ -279,6 +304,8 @@ export function ItemsTab() {
       quantity: item.quantity,
       low_stock_threshold: item.low_stock_threshold,
       photo_url: item.photo_url ?? "",
+      made_on: item.made_on ?? "",
+      sell_by_date: item.sell_by_date ?? "",
     });
     setFormError(null);
     setItemModalOpen(true);
@@ -376,6 +403,11 @@ export function ItemsTab() {
         >
           {toast.text}
         </div>
+      )}
+
+      {/* Owner Summary Card (Low stock, Out of stock, Pending Khata, Daily Sales Estimate & Recent Activity) */}
+      {isOwner && onGoToKhata && (
+        <OwnerDashboard onGoToKhata={onGoToKhata} />
       )}
 
       {/* Big Top Search Bar */}
@@ -574,12 +606,19 @@ export function ItemsTab() {
             (item.updated_by ? memberNames[item.updated_by] : null) ??
             t("items.unknownUser");
           const updatedRel = formatRelativeTime(item.updated_at, lang, t);
+          const todayIso = todayDateStr();
+          const isMadeToday = item.made_on === todayIso;
+          const isPastSellBy =
+            Boolean(item.sell_by_date) && (item.sell_by_date ?? "") < todayIso;
 
           return (
             <button
               key={item.id}
               type="button"
-              onClick={() => openItemSheet(item)}
+              onClick={() => {
+                triggerTapFeedback();
+                openItemSheet(item);
+              }}
               className={`w-full text-left bg-white rounded-3xl border-2 ${status.cardBorder} p-3.5 sm:p-4 shadow-sm active:scale-[0.99] transition-transform space-y-2.5`}
             >
               <div className="flex items-start justify-between gap-2">
@@ -608,6 +647,29 @@ export function ItemsTab() {
                   {status.label}
                 </span>
               </div>
+
+              {(isMadeToday || item.sell_by_date) && (
+                <div className="flex flex-wrap gap-1.5">
+                  {isMadeToday && (
+                    <span className="px-2 py-0.5 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs font-bold">
+                      {t("bakery.madeTodayBadge")}
+                    </span>
+                  )}
+                  {item.sell_by_date && (
+                    <span
+                      className={`px-2 py-0.5 rounded-lg border text-xs font-bold ${
+                        isPastSellBy
+                          ? "bg-red-50 border-red-300 text-red-900"
+                          : "bg-amber-50 border-amber-300 text-amber-950"
+                      }`}
+                    >
+                      {isPastSellBy
+                        ? t("bakery.expiredBadge")
+                        : t("bakery.sellByBadge", { date: item.sell_by_date })}
+                    </span>
+                  )}
+                </div>
+              )}
 
               <div className="flex items-center justify-between gap-2 bg-[#FFFBF5] rounded-2xl px-3 py-2 border border-amber-200">
                 <span className="text-lg font-bold text-stone-900">
@@ -859,7 +921,7 @@ export function ItemsTab() {
               </div>
             )}
 
-            {/* Big Stock Out / Stock In Action Buttons */}
+            {/* Big Stock Out / Stock In / End-of-Day Wastage Buttons */}
             <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
@@ -878,6 +940,16 @@ export function ItemsTab() {
                 {t("items.stockInButton")}
               </button>
             </div>
+
+            <button
+              type="button"
+              disabled={sheetBusy}
+              onClick={() => void handleStockAction("wasted")}
+              className="w-full min-h-[48px] rounded-2xl border-2 border-amber-400 bg-amber-50 hover:bg-amber-100 active:scale-[0.98] text-amber-950 font-bold text-base flex items-center justify-center gap-2 disabled:opacity-50 transition-all"
+            >
+              <Trash2 className="w-4 h-4 shrink-0" />
+              <span>{t("bakery.wastageButton")}</span>
+            </button>
 
             {/* Last 10 Stock Changes */}
             <div className="pt-2 border-t border-stone-200 space-y-2">
@@ -1103,6 +1175,51 @@ export function ItemsTab() {
                   placeholder={t("items.photoUrlPlaceholder")}
                   className="w-full min-h-[48px] px-3.5 rounded-2xl border-2 border-stone-300 bg-stone-50 text-base"
                 />
+              </div>
+
+              {/* Bakery Freshness Dates (Optional) */}
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-xs sm:text-sm font-bold text-stone-800">
+                      {t("bakery.madeOnLabel")}
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setFormState((s) => ({ ...s, made_on: todayDateStr() }))
+                      }
+                      className="text-xs font-bold text-amber-800 underline"
+                    >
+                      {t("bakery.madeTodayShortcut")}
+                    </button>
+                  </div>
+                  <input
+                    type="date"
+                    value={formState.made_on ?? ""}
+                    onChange={(e) =>
+                      setFormState((s) => ({ ...s, made_on: e.target.value }))
+                    }
+                    className="w-full min-h-[48px] px-2.5 rounded-2xl border-2 border-stone-300 bg-stone-50 text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs sm:text-sm font-bold text-stone-800 mb-1">
+                    {t("bakery.sellByLabel")}
+                  </label>
+                  <input
+                    type="date"
+                    value={formState.sell_by_date ?? ""}
+                    onChange={(e) =>
+                      setFormState((s) => ({
+                        ...s,
+                        sell_by_date: e.target.value,
+                      }))
+                    }
+                    className="w-full min-h-[48px] px-2.5 rounded-2xl border-2 border-stone-300 bg-stone-50 text-sm"
+                  />
+                </div>
               </div>
 
               {formError && (

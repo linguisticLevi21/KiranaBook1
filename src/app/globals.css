@@ -56,3 +56,57 @@ textarea {
     display: block !important;
   }
 }
+
+/* Optional high-contrast Warm Dark Mode for evening shop hours */
+html.dark-theme,
+html.dark-theme body {
+  background-color: #181411 !important;
+  color: #f5f5f4 !important;
+}
+
+html.dark-theme .bg-white {
+  background-color: #26201b !important;
+  color: #f5f5f4 !important;
+}
+
+html.dark-theme .bg-\[\#FFFBF5\],
+html.dark-theme .bg-\[\#FFFBF5\]\/95 {
+  background-color: #1f1a16 !important;
+}
+
+html.dark-theme .bg-stone-50,
+html.dark-theme .bg-stone-100 {
+  background-color: #312923 !important;
+}
+
+html.dark-theme .bg-amber-50,
+html.dark-theme .bg-amber-50\/90,
+html.dark-theme .bg-amber-50\/60 {
+  background-color: #3a2b14 !important;
+}
+
+html.dark-theme .text-stone-900,
+html.dark-theme .text-stone-800 {
+  color: #fafaf9 !important;
+}
+
+html.dark-theme .text-stone-700,
+html.dark-theme .text-stone-600,
+html.dark-theme .text-stone-500 {
+  color: #d6d3d1 !important;
+}
+
+html.dark-theme .text-amber-950,
+html.dark-theme .text-amber-900 {
+  color: #fde68a !important;
+}
+
+html.dark-theme .border-stone-200,
+html.dark-theme .border-stone-300 {
+  border-color: #44403c !important;
+}
+
+html.dark-theme .border-amber-200,
+html.dark-theme .border-amber-300 {
+  border-color: #92400e !important;
+}

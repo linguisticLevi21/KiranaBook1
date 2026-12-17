@@ -44,6 +44,8 @@ export interface Item {
   low_stock_threshold: number;
   is_active: boolean;
   photo_url: string | null;
+  made_on?: string | null;
+  sell_by_date?: string | null;
   updated_at: string;
   updated_by: string | null;
 }

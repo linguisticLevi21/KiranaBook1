@@ -67,7 +67,7 @@ export function AuthScreen() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FFFBF5] flex flex-col px-4 py-6 max-w-md mx-auto">
+    <main className="min-h-screen bg-[#FFFBF5] flex flex-col px-4 py-6 max-w-md mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-2.5">
           <div className="w-12 h-12 rounded-2xl bg-amber-700 text-white flex items-center justify-center shadow-sm">
@@ -188,6 +188,6 @@ export function AuthScreen() {
           </button>
         </form>
       </div>
-    </div>
+    </main>
   );
 }

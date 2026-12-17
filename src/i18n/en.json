@@ -293,5 +293,72 @@
     "enterDesc": "Enter your 4-digit PIN to view customer Khata",
     "wrongPin": "Incorrect PIN. Try again.",
     "lockNow": "Lock Khata"
+  },
+  "dashboard": {
+    "title": "Shop Summary",
+    "lowStockCard": "Low Stock",
+    "outOfStockCard": "Out of Stock",
+    "khataPendingCard": "Pending Khata",
+    "todaySalesEstimate": "Today's Sales (Estimate)",
+    "todaySalesSub": "{count} sold entries",
+    "todayWastage": "Today's Wastage",
+    "recentActivityButton": "Recent Activity",
+    "recentActivityTitle": "Recent Shop Activity",
+    "recentActivityEmpty": "No recent activity yet.",
+    "salesDrawerTitle": "Today's Estimated Sales",
+    "salesEstimateNote": "Note: This is an estimate based on today's 'Sold' entries multiplied by current item price.",
+    "noSalesToday": "No sold entries recorded today yet.",
+    "wastageDrawerTitle": "Today's Wastage (Bakery / Damaged)",
+    "noWastageToday": "No wastage recorded today."
+  },
+  "reorder": {
+    "button": "Reorder List",
+    "title": "Items to Reorder",
+    "empty": "Great! No items are low or out of stock right now.",
+    "outSection": "Out of Stock (0 left)",
+    "lowSection": "Low Stock",
+    "needQty": "Suggested: +{qty} {unit}",
+    "shareWhatsapp": "Send on WhatsApp",
+    "copyList": "Copy List",
+    "copiedToast": "Reorder list copied!",
+    "whatsappHeader": "Namaste, please send these items for {shop}:"
+  },
+  "bakery": {
+    "madeOnLabel": "Made Date (optional)",
+    "sellByLabel": "Sell By Date (optional)",
+    "madeTodayShortcut": "Made Today",
+    "madeTodayBadge": "Fresh Today",
+    "madeOnBadge": "Made: {date}",
+    "sellByBadge": "Sell by: {date}",
+    "expiredBadge": "Past Sell-by",
+    "wastageButton": "Wasted",
+    "wastageRecorded": "Wastage entry saved."
+  },
+  "a11y": {
+    "displayTitle": "Display & Accessibility",
+    "textSizeLabel": "Text Size",
+    "sizeNormal": "Normal",
+    "sizeLarge": "Large",
+    "sizeXlarge": "Extra Large",
+    "themeLabel": "Theme",
+    "themeLight": "Warm Light",
+    "themeDark": "Dark Mode",
+    "openWalkthrough": "View How-To Guide"
+  },
+  "walkthrough": {
+    "skip": "Skip",
+    "next": "Next",
+    "done": "Get Started",
+    "stepLabel": "{step} / {total}",
+    "steps": {
+      "s1Title": "Welcome to Dukan Saathi!",
+      "s1Desc": "Your kirana & bakery stock and credit ledger stay synced in real time across your phones.",
+      "s2Title": "Check Price & Stock in 5 Seconds",
+      "s2Desc": "Search at the top and tap any item to record '+ Stock In', '- Sold', or end-of-day 'Wasted'.",
+      "s3Title": "Khata is Private to Owner",
+      "s3Desc": "Staff can only view items and update stock quantities. Prices and customer Khata stay owner-only.",
+      "s4Title": "Works Even Offline",
+      "s4Desc": "Changes made without internet are saved safely on your phone and sync automatically once back online."
+    }
   }
 }

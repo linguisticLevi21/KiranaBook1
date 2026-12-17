@@ -15,7 +15,7 @@ export function LanguageToggle({ compact = false }: { compact?: boolean }) {
       <button
         type="button"
         onClick={() => setLang(lang === "hi" ? "en" : "hi")}
-        aria-label="Toggle language"
+        title="Toggle language"
         className="min-h-[48px] px-3.5 rounded-xl border-2 border-amber-300 bg-amber-50 text-amber-950 font-bold text-base flex items-center gap-2 active:scale-95 transition-transform"
       >
         <Languages className="w-5 h-5 text-amber-800 shrink-0" />

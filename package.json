@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "seed": "tsx scripts/seed.ts",
-    "test:rls": "tsx scripts/test-rls.ts"
+    "test:rls": "tsx scripts/test-rls.ts",
+    "backup": "tsx scripts/backup.ts"
   },
   "dependencies": {
     "@serwist/next": "^9.6.0",

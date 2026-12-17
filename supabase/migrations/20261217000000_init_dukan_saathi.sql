@@ -338,11 +338,11 @@ BEGIN
     RAISE EXCEPTION 'UNAUTHORIZED';
   END IF;
 
-  IF v_item.quantity = 0 AND p_change < 0 THEN
+  v_new_qty := ROUND((v_item.quantity + p_change)::numeric, 3);
+  IF v_new_qty < 0 THEN
     RAISE EXCEPTION 'INSUFFICIENT_STOCK';
   END IF;
 
-  v_new_qty := GREATEST(0, ROUND((v_item.quantity + p_change)::numeric, 3));
   v_actual_change := ROUND((v_new_qty - v_item.quantity)::numeric, 3);
 
   UPDATE public.items
@@ -506,11 +506,35 @@ BEGIN
 END;
 $$;
 
+-- Safe lookup of member display names (for "last updated by" & stock_logs)
+CREATE OR REPLACE FUNCTION public.get_shop_member_names(p_shop_id uuid)
+RETURNS TABLE (
+  user_id uuid,
+  display_name text
+)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF NOT public.is_active_shop_member(p_shop_id) THEN
+    RAISE EXCEPTION 'UNAUTHORIZED';
+  END IF;
+
+  RETURN QUERY
+  SELECT sm.user_id, sm.display_name
+  FROM public.shop_members sm
+  WHERE sm.shop_id = p_shop_id;
+END;
+$$;
+
 -- Grant execute permissions on RPCs to authenticated users
 GRANT EXECUTE ON FUNCTION public.adjust_stock(uuid, numeric, text, text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.create_shop_with_owner(text, text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.join_shop_by_code(text, text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.regenerate_join_code(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_shop_member_names(uuid) TO authenticated;
 
 -- ============================================================================
 -- 6. REALTIME PUBLICATION

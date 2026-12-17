@@ -33,12 +33,14 @@ export interface ItemFormInput {
   price: number;
   quantity: number;
   low_stock_threshold: number;
+  photo_url?: string | null;
 }
 
 interface ShopContextValue {
   user: User | null;
   authLoading: boolean;
   dataLoading: boolean;
+  dataError: string | null;
   isOnline: boolean;
   shop: Shop | null;
   membership: ShopMember | null;
@@ -48,6 +50,7 @@ interface ShopContextValue {
   items: Item[];
   stockLogs: StockLog[];
   members: ShopMember[];
+  memberNames: Record<string, string>;
   customers: Customer[];
   khataEntries: KhataEntry[];
   refreshShopData: () => Promise<void>;
@@ -106,6 +109,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [dataLoading, setDataLoading] = useState(false);
+  const [dataError, setDataError] = useState<string | null>(null);
 
   const isOnline = useSyncExternalStore(
     (onStoreChange) => {
@@ -128,6 +132,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<Item[]>([]);
   const [stockLogs, setStockLogs] = useState<StockLog[]>([]);
   const [members, setMembers] = useState<ShopMember[]>([]);
+  const [memberNames, setMemberNames] = useState<Record<string, string>>({});
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [khataEntries, setKhataEntries] = useState<KhataEntry[]>([]);
 
@@ -135,10 +140,12 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
     setShop(null);
     setMembership(null);
     setDeactivated(false);
+    setDataError(null);
     setCategories([]);
     setItems([]);
     setStockLogs([]);
     setMembers([]);
+    setMemberNames({});
     setCustomers([]);
     setKhataEntries([]);
   }, []);
@@ -152,6 +159,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
       }
 
       setDataLoading(true);
+      setDataError(null);
       try {
         const { data: memberRows, error: memberErr } = await supabase
           .from("shop_members")
@@ -176,7 +184,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
         }
         setDeactivated(false);
 
-        const [shopRes, catRes, itemRes, logRes] = await Promise.all([
+        const [shopRes, catRes, itemRes, logRes, namesRes] = await Promise.all([
           supabase
             .from("shops")
             .select("*")
@@ -198,8 +206,16 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
             .select("*")
             .eq("shop_id", member.shop_id)
             .order("created_at", { ascending: false })
-            .limit(100),
+            .limit(200),
+          supabase.rpc("get_shop_member_names", {
+            p_shop_id: member.shop_id,
+          }),
         ]);
+
+        if (shopRes.error) throw shopRes.error;
+        if (catRes.error) throw catRes.error;
+        if (itemRes.error) throw itemRes.error;
+        if (logRes.error) throw logRes.error;
 
         if (shopRes.data) setShop(shopRes.data as Shop);
         if (catRes.data) setCategories(catRes.data as Category[]);
@@ -209,6 +225,19 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
         if (logRes.data) {
           setStockLogs((logRes.data as StockLog[]).map(normalizeLog));
         }
+
+        const nameMap: Record<string, string> = {
+          [member.user_id]: member.display_name,
+        };
+        if (Array.isArray(namesRes.data)) {
+          for (const row of namesRes.data as {
+            user_id: string;
+            display_name: string;
+          }[]) {
+            nameMap[row.user_id] = row.display_name;
+          }
+        }
+        setMemberNames(nameMap);
 
         // Only owner can read team roster, customers, and khata_entries (enforced by RLS too)
         if (member.role === "owner") {
@@ -240,6 +269,8 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
           setCustomers([]);
           setKhataEntries([]);
         }
+      } catch (err) {
+        setDataError(err instanceof Error ? err.message : "LOAD_ERROR");
       } finally {
         setDataLoading(false);
       }
@@ -371,6 +402,10 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
             return;
           }
           const incoming = payload.new as ShopMember;
+          setMemberNames((prev) => ({
+            ...prev,
+            [incoming.user_id]: incoming.display_name,
+          }));
           if (incoming.user_id === user?.id) {
             setMembership(incoming);
             setDeactivated(!incoming.is_active);
@@ -459,49 +494,142 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
       reason: StockReason,
       note?: string,
     ) => {
-      const { data, error } = await supabase.rpc("adjust_stock", {
-        p_item_id: itemId,
-        p_change: change,
-        p_reason: reason,
-        p_note: note ?? null,
-      });
-      if (error) throw error;
-      if (data) {
-        const updated = normalizeItem(data as Item);
-        setItems((prev) =>
-          prev.map((item) => (item.id === updated.id ? updated : item)),
-        );
+      const target = items.find((i) => i.id === itemId);
+      if (!target || !shop || !user) {
+        throw new Error("ITEM_NOT_FOUND");
+      }
+
+      const nextQty = Math.round((target.quantity + change) * 1000) / 1000;
+      if (nextQty < 0) {
+        throw new Error("INSUFFICIENT_STOCK");
+      }
+
+      const prevItems = items;
+      const prevLogs = stockLogs;
+      const nowIso = new Date().toISOString();
+      const optimisticLogId = `optimistic-${Date.now()}-${Math.random()}`;
+
+      // Optimistic update for instant mobile feedback
+      setItems((prev) =>
+        prev.map((item) =>
+          item.id === itemId
+            ? {
+                ...item,
+                quantity: nextQty,
+                updated_at: nowIso,
+                updated_by: user.id,
+              }
+            : item,
+        ),
+      );
+      setStockLogs((prev) => [
+        {
+          id: optimisticLogId,
+          shop_id: shop.id,
+          item_id: itemId,
+          change,
+          reason,
+          note: note?.trim() || null,
+          created_by: user.id,
+          created_at: nowIso,
+        },
+        ...prev,
+      ]);
+
+      try {
+        const { data, error } = await supabase.rpc("adjust_stock", {
+          p_item_id: itemId,
+          p_change: change,
+          p_reason: reason,
+          p_note: note ?? null,
+        });
+        if (error) throw error;
+        if (data) {
+          const updated = normalizeItem(data as Item);
+          setItems((prev) =>
+            prev.map((item) => (item.id === updated.id ? updated : item)),
+          );
+        }
+        // Reconcile optimistic log with authoritative log
+        const { data: latestLogs } = await supabase
+          .from("stock_logs")
+          .select("*")
+          .eq("shop_id", shop.id)
+          .order("created_at", { ascending: false })
+          .limit(200);
+        if (latestLogs) {
+          setStockLogs((latestLogs as StockLog[]).map(normalizeLog));
+        }
+      } catch (err) {
+        // Rollback on failure
+        setItems(prevItems);
+        setStockLogs(prevLogs);
+        throw err;
       }
     },
-    [supabase],
+    [items, shop, stockLogs, supabase, user],
   );
 
   const saveItem = useCallback(
     async (input: ItemFormInput, itemId?: string) => {
       if (!shop || !user) return;
+      const cleanPhoto = input.photo_url?.trim() || null;
+
       if (itemId) {
-        const { data, error } = await supabase
-          .from("items")
-          .update({
-            name_hi: input.name_hi.trim(),
-            name_en: input.name_en.trim(),
-            category_id: input.category_id,
-            unit: input.unit,
-            price: input.price,
-            quantity: input.quantity,
-            low_stock_threshold: input.low_stock_threshold,
-            updated_at: new Date().toISOString(),
-            updated_by: user.id,
-          })
-          .eq("id", itemId)
-          .select("*")
-          .single();
-        if (error) throw error;
-        if (data) {
-          const normalized = normalizeItem(data as Item);
-          setItems((prev) =>
-            prev.map((item) => (item.id === normalized.id ? normalized : item)),
-          );
+        const prevItems = items;
+        const nowIso = new Date().toISOString();
+
+        // Optimistic update when editing existing item
+        setItems((prev) =>
+          prev
+            .map((item) =>
+              item.id === itemId
+                ? {
+                    ...item,
+                    name_hi: input.name_hi.trim(),
+                    name_en: input.name_en.trim(),
+                    category_id: input.category_id,
+                    unit: input.unit,
+                    price: input.price,
+                    quantity: input.quantity,
+                    low_stock_threshold: input.low_stock_threshold,
+                    photo_url: cleanPhoto,
+                    updated_at: nowIso,
+                    updated_by: user.id,
+                  }
+                : item,
+            )
+            .sort((a, b) => a.name_hi.localeCompare(b.name_hi)),
+        );
+
+        try {
+          const { data, error } = await supabase
+            .from("items")
+            .update({
+              name_hi: input.name_hi.trim(),
+              name_en: input.name_en.trim(),
+              category_id: input.category_id,
+              unit: input.unit,
+              price: input.price,
+              quantity: input.quantity,
+              low_stock_threshold: input.low_stock_threshold,
+              photo_url: cleanPhoto,
+              updated_at: nowIso,
+              updated_by: user.id,
+            })
+            .eq("id", itemId)
+            .select("*")
+            .single();
+          if (error) throw error;
+          if (data) {
+            const normalized = normalizeItem(data as Item);
+            setItems((prev) =>
+              prev.map((item) => (item.id === normalized.id ? normalized : item)),
+            );
+          }
+        } catch (err) {
+          setItems(prevItems);
+          throw err;
         }
       } else {
         const { data, error } = await supabase
@@ -515,6 +643,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
             price: input.price,
             quantity: input.quantity,
             low_stock_threshold: input.low_stock_threshold,
+            photo_url: cleanPhoto,
             is_active: true,
             updated_by: user.id,
           })
@@ -531,24 +660,31 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
         }
       }
     },
-    [shop, supabase, user],
+    [items, shop, supabase, user],
   );
 
   const removeItem = useCallback(
     async (itemId: string) => {
       if (!user) return;
-      const { error } = await supabase
-        .from("items")
-        .update({
-          is_active: false,
-          updated_at: new Date().toISOString(),
-          updated_by: user.id,
-        })
-        .eq("id", itemId);
-      if (error) throw error;
+      const prevItems = items;
       setItems((prev) => prev.filter((item) => item.id !== itemId));
+
+      try {
+        const { error } = await supabase
+          .from("items")
+          .update({
+            is_active: false,
+            updated_at: new Date().toISOString(),
+            updated_by: user.id,
+          })
+          .eq("id", itemId);
+        if (error) throw error;
+      } catch (err) {
+        setItems(prevItems);
+        throw err;
+      }
     },
-    [supabase, user],
+    [items, supabase, user],
   );
 
   const loadStarterItems = useCallback(async () => {
@@ -700,6 +836,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
       user,
       authLoading,
       dataLoading,
+      dataError,
       isOnline,
       shop,
       membership,
@@ -709,6 +846,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
       items,
       stockLogs,
       members,
+      memberNames,
       customers,
       khataEntries,
       refreshShopData,
@@ -726,6 +864,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
       user,
       authLoading,
       dataLoading,
+      dataError,
       isOnline,
       shop,
       membership,
@@ -735,6 +874,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
       items,
       stockLogs,
       members,
+      memberNames,
       customers,
       khataEntries,
       refreshShopData,

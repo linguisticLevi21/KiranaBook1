@@ -142,24 +142,24 @@ export function SettingsTab() {
               {t("settings.staffJoinCodeHelp")}
             </p>
 
-            <div className="bg-white rounded-2xl border-2 border-amber-400 py-4 px-4 text-center">
-              <span className="text-3xl font-bold tracking-[0.3em] text-amber-900 select-all">
+            <div className="bg-white rounded-2xl border-2 border-amber-400 py-3.5 px-3 text-center">
+              <span className="text-2xl sm:text-3xl font-bold tracking-[0.22em] sm:tracking-[0.3em] text-amber-900 select-all">
                 {shop.staff_join_code}
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => void handleCopyCode()}
-                className="min-h-[52px] rounded-2xl bg-amber-700 text-white font-bold text-base flex items-center justify-center gap-2"
+                className="min-h-[52px] px-2.5 rounded-2xl bg-amber-700 text-white font-bold text-sm sm:text-base flex items-center justify-center gap-1.5"
               >
                 {copied ? (
-                  <Check className="w-5 h-5" />
+                  <Check className="w-5 h-5 shrink-0" />
                 ) : (
-                  <Copy className="w-5 h-5" />
+                  <Copy className="w-5 h-5 shrink-0" />
                 )}
-                <span>
+                <span className="truncate">
                   {copied ? t("settings.codeCopied") : t("settings.copyCode")}
                 </span>
               </button>
@@ -168,12 +168,12 @@ export function SettingsTab() {
                 type="button"
                 disabled={regenBusy}
                 onClick={() => void handleRegenerate()}
-                className="min-h-[52px] rounded-2xl border-2 border-amber-700 bg-white text-amber-900 font-bold text-base flex items-center justify-center gap-2 disabled:opacity-60"
+                className="min-h-[52px] px-2.5 rounded-2xl border-2 border-amber-700 bg-white text-amber-900 font-bold text-sm sm:text-base flex items-center justify-center gap-1.5 disabled:opacity-60"
               >
                 <RefreshCw
-                  className={`w-5 h-5 ${regenBusy ? "animate-spin" : ""}`}
+                  className={`w-5 h-5 shrink-0 ${regenBusy ? "animate-spin" : ""}`}
                 />
-                <span>{t("settings.regenerateCode")}</span>
+                <span className="truncate">{t("settings.regenerateCode")}</span>
               </button>
             </div>
           </div>
